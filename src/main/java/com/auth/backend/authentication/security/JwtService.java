@@ -51,12 +51,9 @@ public class JwtService {
                 .issuer(issuer)
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plusSeconds(accessTtlSecond)))
-                .setClaims(Map.of(
-                        "roles",roles,
-                        "email",user.getEmail(),
-                        "type","access"
-
-                ))
+                .claim("role",roles)
+                .claim("type","access")
+                .claim("email",user.getEmail())
                 .signWith(key, SignatureAlgorithm.HS512)
                 .compact();
     }
@@ -70,10 +67,8 @@ public class JwtService {
                 .issuer(issuer)
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plusSeconds(refreshTtlSecond)))
-                .setClaims(Map.of(
-                        "type","refresh"
-                ))
-                .signWith(key, SignatureAlgorithm.ES512)
+                .claim("type","refresh")
+                .signWith(key, SignatureAlgorithm.HS512)
                 .compact();
     }
 
@@ -110,6 +105,11 @@ public class JwtService {
         Claims c = parseToken(token).getPayload();
         return UUID.fromString(c.getId());
     }
+    public String getJti(String token){
+        Claims c = parseToken(token).getPayload();
+        return c.getId();
+    }
+
 
 
 }

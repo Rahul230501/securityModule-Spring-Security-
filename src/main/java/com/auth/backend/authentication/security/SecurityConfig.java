@@ -1,9 +1,12 @@
 package com.auth.backend.authentication.security;
 
+import com.auth.backend.authentication.dtos.ApiError;
+import com.auth.backend.authentication.dtos.ErrorResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.AllArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
@@ -36,20 +39,25 @@ public class SecurityConfig {
                            .sessionManagement(sm->sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                         .authorizeHttpRequests(auth ->
                                 auth
-                                        .requestMatchers("api/v1/auth/register")
-                                        .permitAll()
-                                        .requestMatchers("api/v1/auth/login")
-                                        .permitAll()
+                                        .requestMatchers("api/v1/auth/register").permitAll()
+                                        .requestMatchers("api/v1/auth/login").permitAll()
+                                        .requestMatchers("api/v1/auth/refresh").permitAll()
+                                        .requestMatchers("api/v1/auth/logout").permitAll()
                                         .anyRequest()
                                         .authenticated());
                    http.exceptionHandling(ex->ex.authenticationEntryPoint((request, response, authException) ->{
                           authException.printStackTrace();
                           response.setStatus(401);
                           response.setContentType("application/json");
-                          String message = "Unauthorized access "+authException.getMessage();
-                          Map<String,String> errorMap = Map.of("message",message,"status",String.valueOf(401),"statusCode",Integer.toString(401));
+                          String message = authException.getMessage();
+                          String error  = (String) request.getAttribute("error");
+                          if(error!=null){
+                              message = error;
+                          }
+//                          Map<String,String> errorMap = Map.of("message",message,"status",String.valueOf(401),"statusCode",Integer.toString(401));
+                               ApiError apiError = ApiError.of(HttpStatus.UNAUTHORIZED.value(), "Unauthorized Access !!",message,request.getRequestURI(),true);
                           var objectMapper = new ObjectMapper();
-                          response.getWriter().write(objectMapper.writeValueAsString(errorMap));
+                          response.getWriter().write(objectMapper.writeValueAsString(apiError));
                            }
                    ));
         http.addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);

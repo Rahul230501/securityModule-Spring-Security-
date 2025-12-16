@@ -12,4 +12,7 @@ public record ApiError(
     public static ApiError of(int status, String error,String massage,String path){
         return new ApiError(status, error, massage, path, OffsetDateTime.now());
     }
+    public static ApiError of(int status, String error,String massage,String path,boolean dateTime){
+        return new ApiError(status, error, massage, path, null);
+    }
 }

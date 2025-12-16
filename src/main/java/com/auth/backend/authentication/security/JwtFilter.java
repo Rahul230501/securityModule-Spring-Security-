@@ -31,6 +31,7 @@ public class JwtFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
         String header = request.getHeader("Authorization");
+        System.out.println(header);
         if (header != null && header.startsWith("Bearer ")) {
             String token = header.substring(7);
 
@@ -74,13 +75,9 @@ public class JwtFilter extends OncePerRequestFilter {
 
 
             } catch (ExpiredJwtException e) {
-                e.printStackTrace();
-            } catch (MalformedJwtException e) {
-                e.printStackTrace();
-            } catch (JwtException e) {
-                e.printStackTrace();
-            } catch (Exception e) {
-                e.printStackTrace();
+                request.setAttribute("error","Token Expired");
+            }catch (Exception e) {
+                request.setAttribute("error","Invalid Token");
             }
 
         }
