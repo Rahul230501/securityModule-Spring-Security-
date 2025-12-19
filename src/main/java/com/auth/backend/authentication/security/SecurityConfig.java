@@ -1,5 +1,6 @@
 package com.auth.backend.authentication.security;
 
+import com.auth.backend.authentication.config.AppConstant;
 import com.auth.backend.authentication.dtos.ApiError;
 import com.auth.backend.authentication.dtos.ErrorResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -16,8 +17,10 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.client.OAuth2AuthorizationSuccessHandler;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 
@@ -29,22 +32,23 @@ import java.util.Map;
 public class SecurityConfig {
 
     private final JwtFilter jwtFilter;
+    private final AuthenticationSuccessHandler successHandler;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 
                    http
                         .csrf(csrf->csrf.disable())
-                           .cors(Customizer.withDefaults())
+                        .cors(Customizer.withDefaults())
                            .sessionManagement(sm->sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                         .authorizeHttpRequests(auth ->
                                 auth
-                                        .requestMatchers("api/v1/auth/register").permitAll()
-                                        .requestMatchers("api/v1/auth/login").permitAll()
-                                        .requestMatchers("api/v1/auth/refresh").permitAll()
-                                        .requestMatchers("api/v1/auth/logout").permitAll()
+                                        .requestMatchers(AppConstant.allowedApi).permitAll()
                                         .anyRequest()
-                                        .authenticated());
+                                        .authenticated())
+                           .oauth2Login(oauth->oauth.successHandler( successHandler)
+                                   .failureHandler(null))
+                                   .logout(logout->logout.disable());
                    http.exceptionHandling(ex->ex.authenticationEntryPoint((request, response, authException) ->{
                           authException.printStackTrace();
                           response.setStatus(401);
